@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Juego de Asociar Conceptos</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #f0f0f0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(5, 160px);
+    grid-template-rows: repeat(2, 60px);
+    gap: 12px;
+  }
+  button {
+    font-size: 16px;
+    cursor: pointer;
+    border: 2px solid #555;
+    border-radius: 8px;
+    background-color: white;
+    transition: background-color 0.3s, border-color 0.3s;
+    user-select: none;
+  }
+  button.correct {
+    background-color: #a0dca0; /* verde */
+    border-color: #2d7a2d;
+    cursor: default;
+  }
+  button.incorrect {
+    background-color: #e67a7a; /* rojo */
+    border-color: #b03030;
+  }
+  button:disabled {
+    cursor: default;
+  }
+</style>
+</head>
+<body>
+  <div class="grid" id="game-grid"></div>
+
+<script>
+  const pairs = [
+    ["Mesoamérica", "Olmecas"],
+    ["Poblamiento tardío", "14.000 años"],
+    ["Agricultura", "Neolítico"],
+    ["Esclavos", "Jerarquía social"],
+    ["Etiopía", "Australopithecus"]
+  ];
+
+  // Crear un array con todos los términos y mezclarlos
+  let terms = pairs.flat();
+  function shuffle(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [array[i], array[j]] = [array[j], array[i]];
+    }
+  }
+  shuffle(terms);
+
+  // Asegurar que no haya pares juntos en la cuadrícula
+  function noParesJuntos(arr) {
+    for (let i = 0; i < arr.length - 1; i++) {
+      for (const [a, b] of pairs) {
+        if ((arr[i] === a && arr[i+1] === b) || (arr[i] === b && arr[i+1] === a)) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  // Reordenar mientras haya pares juntos
+  while (!noParesJuntos(terms)) {
+    shuffle(terms);
+  }
+
+  const grid = document.getElementById("game-grid");
+
+  let firstSelection = null;
+  let secondSelection = null;
+  let blockClick = false;
+
+  function isPair(a, b) {
+    return pairs.some(pair => (pair[0] === a && pair[1] === b) || (pair[1] === a && pair[0] === b));
+  }
+
+  // Crear botones y agregar al grid
+  terms.forEach(term => {
+    const btn = document.createElement("button");
+    btn.textContent = term;
+    btn.addEventListener("click", () => {
+      if (blockClick || btn.classList.contains("correct") || btn === firstSelection) return;
+
+      btn.style.backgroundColor = "#d3d3d3"; // indicar selección temporal
+      if (!firstSelection) {
+        firstSelection = btn;
+      } else {
+        secondSelection = btn;
+        blockClick = true;
+
+        if (isPair(firstSelection.textContent, secondSelection.textContent)) {
+          // Correcto
+          firstSelection.classList.add("correct");
+          secondSelection.classList.add("correct");
+          firstSelection.disabled = true;
+          secondSelection.disabled = true;
+          firstSelection.style.backgroundColor = "#a0dca0";
+          secondSelection.style.backgroundColor = "#a0dca0";
+          resetSelection();
+        } else {
+          // Incorrecto
+          firstSelection.classList.add("incorrect");
+          secondSelection.classList.add("incorrect");
+
+          setTimeout(() => {
+            firstSelection.classList.remove("incorrect");
+            secondSelection.classList.remove("incorrect");
+            firstSelection.style.backgroundColor = "white";
+            secondSelection.style.backgroundColor = "white";
+            resetSelection();
+          }, 1000);
+        }
+      }
+    });
+
+    grid.appendChild(btn);
+  });
+
+  function resetSelection() {
+    firstSelection = null;
+    secondSelection = null;
+    blockClick = false;
+  }
+</script>
+</body>
+</html>
